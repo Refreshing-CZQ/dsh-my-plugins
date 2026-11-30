@@ -1,0 +1,6 @@
+﻿node_modules/
+_backup/
+.verify/
+config.local.json
+dist/
+*.tgz

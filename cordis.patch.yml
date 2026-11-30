@@ -1,0 +1,12 @@
+- insert:
+    - id: my-plugins
+      name: '@zching_chen_/dsh-my-plugins'
+      config:
+        authorAliases:
+          - Refreshing-CZQ
+          - 木羽之风
+          - zching_chen_
+        githubAccounts:
+          - Refreshing-CZQ
+        excludeKeys: []
+        cacheHours: 6
