@@ -1,4 +1,4 @@
-# 我的插件（My Plugins）
+﻿# 我的插件（My Plugins）
 
 > 一个侧栏面板插件，两个视图：一边盘点本机自建插件的发布状态，一边把三个账号云端的插件跟本机对账，缺的直接拉下来装。
 
@@ -154,6 +154,7 @@ dsh-my-plugins/
 node .verify\test-scan.mjs          # 只扫本地，不联网
 node .verify\test-scan.mjs --live   # 真抓 GitHub / 商城 / npm 再算一遍
 node .verify\merge-smoke.mjs        # 用 React 桩渲染两个视图，抓渲染期异常
+node .verify\sync-smoke.mjs         # 喂真实快照，验证版本一致性提示条和动作按钮
 ```
 
 ## 十、云端拉取视图
