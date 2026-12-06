@@ -2,10 +2,11 @@
     - id: my-plugins
       name: '@zching_chen_/dsh-my-plugins'
       config:
-        # 用来认领 GitHub owner / 商城 owner / npm maintainer
+        # 认领 GitHub owner / 商城 owner / npm maintainer / 已装包作者
         authorAliases:
           - Refreshing-CZQ
           - 木羽之风
+          - 沐雨栉风
           - zching_chen_
         githubAccounts:
           - Refreshing-CZQ

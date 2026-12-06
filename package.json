@@ -1,6 +1,6 @@
 {
   "name": "@zching_chen_/dsh-my-plugins",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "description": "侧栏「我的插件」面板：盘点本机自建插件，核对 GitHub / DSH 插件市场 / npm 三条通道的上架状态；另一个视图把三个账号云端的插件跟本机对账，缺的一键拉取安装。",
   "author": "zching_chen_",

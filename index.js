@@ -19,7 +19,7 @@ const PKG_DIR = fileURLToPath(new URL('.', import.meta.url))
 const MARKET_URL = 'https://awesome-dsh-plugin.com/plugins.json'
 const GITHUB_URL = 'https://github.com'
 const MAX_DEPTH = 3
-const DEFAULT_ALIASES = ['Refreshing-CZQ', '木羽之风', 'zching_chen_']
+const DEFAULT_ALIASES = ['Refreshing-CZQ', '木羽之风', '沐雨栉风', 'zching_chen_']
 const DEFAULT_GITHUB = ['Refreshing-CZQ']
 const DEFAULT_EXCLUDE = []
 const SKIP_DIRS = new Set([
@@ -103,6 +103,53 @@ function isPluginPackage(pkg) {
   const dsh = pkg.dsh
   if (!dsh || typeof dsh !== 'object') return false
   return Boolean(dsh.bundle || dsh.client)
+}
+
+// —— 作者归属 ——
+// 换一台机器装插件时只有 profile 里的已装包，没有源码目录，所以「是谁的插件」必须能从
+// package.json 自己读出来：author / maintainers / repository owner / 包名作用域，任一处命中别名就算自建。
+
+function authorNamesOf(pkg) {
+  const out = []
+  const push = (value) => {
+    const text = String(value || '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/\([^)]*\)/g, '')
+      .trim()
+    if (text) out.push(text)
+  }
+  if (typeof pkg.author === 'string') push(pkg.author)
+  else if (pkg.author && typeof pkg.author === 'object') push(pkg.author.name)
+  if (Array.isArray(pkg.maintainers)) {
+    for (const person of pkg.maintainers) {
+      if (typeof person === 'string') push(person)
+      else if (person && typeof person === 'object') push(person.name)
+    }
+  }
+  if (typeof pkg.publisher === 'string') push(pkg.publisher)
+  return out
+}
+
+function repoOwnerOf(pkg) {
+  const repo = pkg.repository
+  const url = typeof repo === 'string' ? repo : repo && typeof repo === 'object' ? repo.url : ''
+  const m = String(url || '').match(/github\.com[/:]([^/\s]+)\//i)
+  return m ? m[1] : ''
+}
+
+function scopeOf(pkgName) {
+  const m = String(pkgName || '').match(/^@([^/]+)\//)
+  return m ? m[1] : ''
+}
+
+function isMine(pkg, cfg) {
+  const aliases = cfg.aliases
+  for (const author of authorNamesOf(pkg)) if (hasAlias(aliases, author)) return true
+  const owner = repoOwnerOf(pkg)
+  if (owner && hasAlias(aliases, owner)) return true
+  const scope = scopeOf(pkg.name)
+  if (scope && hasAlias(aliases, scope)) return true
+  return false
 }
 
 // 包内的本地配置：改这个文件后点面板上的「重新扫描」就生效，不用重启进程
@@ -211,13 +258,14 @@ function readInstalled() {
   return { file, deps, bundles }
 }
 
-function variantOf(dir, pkg) {
+function variantOf(dir, pkg, origin) {
   return {
     dir,
     name: pkg.name,
     version: typeof pkg.version === 'string' ? pkg.version : '',
     description: typeof pkg.description === 'string' ? pkg.description : '',
     client: Boolean(pkg.dsh && pkg.dsh.client),
+    origin: origin || 'source',
     git: readGit(dir),
     dist: readDist(dir),
   }
@@ -227,15 +275,43 @@ function keyOf(pkgName) {
   return String(pkgName || '').replace(/^@local\//, '')
 }
 
+// profile 里已经装上的包：换机器后没有源码目录，这一条就是唯一的发现路径。
+// 只收「作者是自己」的包，别人的第三方插件不进这个面板。
+function scanInstalledBundles(cfg, installed) {
+  const out = []
+  const modulesDir = join(profileDir(), 'node_modules')
+  for (const [depName, rawSpec] of Object.entries(installed.deps)) {
+    const spec = String(rawSpec || '')
+    let dir = ''
+    let origin = 'installed'
+    if (spec.startsWith('link:') || spec.startsWith('file:')) {
+      dir = spec.slice(spec.indexOf(':') + 1)
+      origin = 'linked'
+      if (dir && !/^([A-Za-z]:[\\/]|\/)/.test(dir)) dir = join(profileDir(), dir)
+    } else {
+      dir = join(modulesDir, ...depName.split('/'))
+    }
+    if (!dir || !existsSync(dir)) continue
+    const pkg = readJson(join(dir, 'package.json'), null)
+    if (!isPluginPackage(pkg)) continue
+    if (!isMine(pkg, cfg)) continue
+    out.push({ dir, pkg, origin })
+  }
+  return out
+}
+
 function scanPlugins(cfg) {
   const found = []
   for (const root of cfg.roots) {
     if (existsSync(root)) walkPlugins(root, found, 0)
   }
+  // 源码根目录之外，把 profile 里已装的自建插件也并进来
+  found.push(...scanInstalledBundles(cfg, readInstalled()))
   const byKey = new Map()
-  for (const { dir, pkg } of found) {
+  for (const entry of found) {
+    const { dir, pkg } = entry
     const key = keyOf(pkg.name)
-    const variant = variantOf(dir, pkg)
+    const variant = variantOf(dir, pkg, entry.origin || 'source')
     const group = byKey.get(key)
     if (group) {
       if (!group.variants.some((v) => norm(v.dir) === norm(dir))) group.variants.push(variant)
@@ -302,13 +378,35 @@ function githubCandidates(p, cfg) {
   return out
 }
 
+// 仓库最新 release 的版本号：GitHub 这一端的「云端版本」只能从这里读。
+// 一个仓库一次请求；拿不到（没发过 release / 限流）就留空，面板显示「未发布」。
+async function probeRelease(repo) {
+  if (!repo || !repo.owner || !repo.name) return ''
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo.owner}/${repo.name}/releases/latest`, {
+      headers: { 'user-agent': 'dsh-my-plugins', accept: 'application/vnd.github+json' },
+    })
+    if (!res.ok) return ''
+    const data = await res.json()
+    return String(data.tag_name || '').replace(/^v/i, '')
+  } catch {
+    return ''
+  }
+}
+
 async function probeGithub(plugins, cfg) {
   const now = new Date().toISOString()
   const map = {}
   for (const p of plugins) {
     const local = localGithubOf(p, cfg.aliases)
     if (local.status === 'pushed') {
-      map[p.key] = { status: 'found', url: local.repo.url, via: 'remote', checkedAt: now }
+      map[p.key] = {
+        status: 'found',
+        url: local.repo.url,
+        via: 'remote',
+        release: await probeRelease(local.repo),
+        checkedAt: now,
+      }
       continue
     }
     let hit = ''
@@ -332,7 +430,14 @@ async function probeGithub(plugins, cfg) {
         error = String((err && err.message) || err)
       }
     }
-    map[p.key] = { status: hit ? 'found' : 'absent', url: hit, via: 'guess', error, checkedAt: now }
+    map[p.key] = {
+      status: hit ? 'found' : 'absent',
+      url: hit,
+      via: 'guess',
+      error,
+      release: hit ? await probeRelease(parseRepo(hit)) : '',
+      checkedAt: now,
+    }
   }
   const cache = { fetchedAt: now, accounts: cfg.githubAccounts, map }
   writeJson(githubCacheFile(), cache)
@@ -525,6 +630,46 @@ function pickDescription(p) {
   return withText ? withText.description : ''
 }
 
+// 版本号比较：只比数字段，v 前缀和预发布后缀都忽略
+function cmpVersion(a, b) {
+  const norm = (v) =>
+    String(v || '')
+      .trim()
+      .replace(/^v/i, '')
+      .split('-')[0]
+  const pa = norm(a).split('.').map((x) => parseInt(x, 10) || 0)
+  const pb = norm(b).split('.').map((x) => parseInt(x, 10) || 0)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const x = pa[i] || 0
+    const y = pb[i] || 0
+    if (x !== y) return x > y ? 1 : -1
+  }
+  return 0
+}
+
+// 版本一致性：本机（源码目录或 profile 里已装的包）vs 云端（npm 最新 / GitHub 最新 release / 商城条目）。
+// 三端口径不同，取其中最高的那个当「云端版本」，再判本机是超前、落后还是一致。
+function syncOf(local, sources) {
+  const cloud = []
+  for (const [name, raw] of Object.entries(sources || {})) {
+    const version = String(raw || '').replace(/^v/i, '')
+    if (version) cloud.push({ name, version })
+  }
+  if (!local || !cloud.length) {
+    return { local: local || '', cloud: '', source: '', sources: cloud, state: 'unknown' }
+  }
+  let top = cloud[0]
+  for (const item of cloud) if (cmpVersion(item.version, top.version) > 0) top = item
+  const diff = cmpVersion(local, top.version)
+  return {
+    local,
+    cloud: top.version,
+    source: top.name,
+    sources: cloud,
+    state: diff > 0 ? 'local-ahead' : diff < 0 ? 'cloud-ahead' : 'match',
+  }
+}
+
 function enrich(p, caches, cfg, installed) {
   const github = githubOf(p, cfg, caches.github)
   const market = marketLookup(caches.market, { ...p, github }, cfg)
@@ -536,11 +681,24 @@ function enrich(p, caches, cfg, installed) {
   // 回收站判定：本机没装、且没有任何对外通道（GitHub / 商城 / npm 全空）→ 按废弃处理。
   // 「没装」单独一条不足以判废：换一台机器打开面板时所有插件都没装，那不算废弃。
   const archived = !install.installed && github.status !== 'pushed' && market.status !== 'listed' && !(npmEntry && npmEntry.published === true)
+  const installedVariant = p.variants.find((v) => v.origin === 'installed' || v.origin === 'linked')
+  const localVersion = pickVersion(p)
+  const githubRelease = (caches.github && caches.github.map && caches.github.map[p.key]
+    ? caches.github.map[p.key].release
+    : '') || ''
+  const sync = syncOf(localVersion, {
+    npm: npmEntry && npmEntry.published === true ? npmEntry.latest : '',
+    github: githubRelease,
+    market: market.entry ? market.entry.version : '',
+  })
   return {
     key: p.key,
     name: p.name,
     version: pickVersion(p),
     versions,
+    sync,
+    origins: Array.from(new Set(p.variants.map((v) => v.origin || 'source'))),
+    installedVersion: installedVariant ? installedVariant.version : '',
     description: pickDescription(p),
     archived,
     archiveWhy: {
@@ -555,6 +713,7 @@ function enrich(p, caches, cfg, installed) {
       name: v.name,
       version: v.version,
       client: v.client,
+      origin: v.origin || 'source',
       dist: v.dist,
       git: v.git ? { remote: v.git.remote, commit: v.git.commit } : null,
     })),
@@ -564,6 +723,7 @@ function enrich(p, caches, cfg, installed) {
       repo: github.repo || null,
       remote: github.remote || '',
       commit: github.commit || '',
+      release: githubRelease,
     },
     market: {
       status: market.status,
@@ -651,6 +811,23 @@ export function buildSnapshot(rawConfig) {
     })
   const githubCache = caches.github || {}
   const githubMap = githubCache.map && typeof githubCache.map === 'object' ? githubCache.map : {}
+  // 版本对不上的插件单独汇总一份，面板顶部直接用这份数据提示 + 给两个动作
+  const versionSync = { localAhead: [], cloudAhead: [], match: 0, unknown: 0 }
+  for (const p of plugins) {
+    const row = {
+      key: p.key,
+      name: p.name,
+      local: p.sync.local,
+      cloud: p.sync.cloud,
+      source: p.sync.source,
+      installed: Boolean(p.installed && p.installed.installed),
+      depName: p.installed && p.installed.depName ? p.installed.depName : '',
+    }
+    if (p.sync.state === 'local-ahead') versionSync.localAhead.push(row)
+    else if (p.sync.state === 'cloud-ahead') versionSync.cloudAhead.push(row)
+    else if (p.sync.state === 'match') versionSync.match += 1
+    else versionSync.unknown += 1
+  }
   return {
     ok: true,
     generatedAt: new Date().toISOString(),
@@ -659,6 +836,7 @@ export function buildSnapshot(rawConfig) {
     profile: profileDir(),
     roots: cfg.roots,
     cacheHours: cfg.cacheHours,
+    versionSync,
     github: {
       status: cacheStatus(githubCacheFile()).status,
       fetchedAt: githubCache.fetchedAt || null,
@@ -1263,6 +1441,50 @@ function setup(ctx, rawConfig) {
               })
             })
             .catch((err) => send(500, { ok: false, error: String((err && err.message) || err) }))
+          return
+        }
+        // 版本不一致时「拉取云端最新」：按 package@version 直接装，装完立刻重扫
+        if (path === `${BASE}/install.json`) {
+          if (req.method !== 'POST') return send(405, { ok: false, error: 'method not allowed' })
+          let rawInstall = ''
+          req.on('data', (chunk) => {
+            rawInstall += chunk
+            if (rawInstall.length > 20000) req.destroy()
+          })
+          req.on('end', async () => {
+            try {
+              const body = JSON.parse(rawInstall || '{}')
+              const key = String(body.key || '')
+              const pkg = String(body.pkg || key)
+              const version = String(body.version || '').trim()
+              if (!pkg) return send(400, { ok: false, error: '缺少包名' })
+              const manager = ctx.get ? ctx.get('pluginManager') : ctx.pluginManager
+              if (!manager || typeof manager.installBundle !== 'function') {
+                return send(503, { ok: false, error: 'pluginManager 不可用，无法安装' })
+              }
+              const spec = version ? `${pkg}@${version}` : pkg
+              const change = await manager.installBundle(spec)
+              const application = (change && change.application) || 'failed'
+              const okState = ['applied', 'restart-required', 'overridden'].includes(application)
+              const error = change && change.error ? change.error : null
+              refresh(true)
+              return send(okState ? 200 : 500, {
+                ok: okState,
+                spec,
+                application,
+                version: (change && change.version) || version,
+                message: okState
+                  ? application === 'restart-required'
+                    ? '已写入配置，重启 DSH 后生效'
+                    : '已装到本机'
+                  : error
+                    ? String(error.diagnostic || error.code || '安装失败')
+                    : '安装失败',
+              })
+            } catch (err) {
+              return send(500, { ok: false, error: String((err && err.message) || err) })
+            }
+          })
           return
         }
         if (path === `${BASE}/publish.json`) {

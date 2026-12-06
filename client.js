@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const PANEL = 'my-plugins'
     const BASE = '/my-plugins'
-    const BUILD = '1.2.0'
+    const BUILD = '1.3.0'
     const STYLE_ID = 'my-plugins-style'
     const NUMERALS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮']
 
@@ -132,6 +132,17 @@ window.__ModuleLoader__.load({
 .mp-cloud-local{margin-top:12px;font-size:11.5px;line-height:1.7;color:var(--mp-ink-2);font-variant-numeric:tabular-nums}
 .mp-cloud-local.is-ok{color:var(--mp-ok)}
 .mp-cloud-local.is-warn{color:var(--mp-warn)}
+.mp-sync{border-color:var(--mp-line-2)}
+.mp-sync-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mp-sync-item{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;padding:6px 9px;border-radius:9px;background:var(--mp-gold-soft);border:1px solid var(--mp-line);min-width:0}
+.mp-sync-name{font-weight:600;color:var(--mp-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.mp-sync-ver{font-family:var(--mp-mono);font-size:11.5px;padding:1px 6px;border-radius:6px;background:var(--mp-surface);border:1px solid var(--mp-line);font-variant-numeric:tabular-nums}
+.mp-sync-ver.is-cloud{color:var(--mp-warn);border-color:var(--mp-line-2)}
+.mp-sync-arrow{color:var(--mp-ink-2);font-family:var(--mp-mono)}
+.mp-sync-src{font-size:10.5px;color:var(--mp-ink-2);font-family:var(--mp-mono)}
+.mp-sync-act{margin-left:auto;display:flex;align-items:center;gap:6px}
+.mp-note.is-ok{color:var(--mp-ok)}
+.mp-note.is-err{color:var(--mp-err)}
 .mp-act{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:15px}
 .mp-job{margin-bottom:18px;padding:16px 20px;border-radius:16px;background:var(--mp-surface);border:1px solid var(--mp-gold);box-shadow:0 2px 10px rgba(176,141,87,.12)}
 .mp-job-h{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:650;flex-wrap:wrap}
@@ -852,6 +863,23 @@ window.__ModuleLoader__.load({
                 `v${p.version}${p.versions && p.versions.length > 1 ? ` +${p.versions.length - 1}` : ''}`,
               )
             : null,
+          p.sync && (p.sync.state === 'local-ahead' || p.sync.state === 'cloud-ahead')
+            ? h(
+                'span',
+                {
+                  className: 'mp-tag',
+                  style: { color: 'var(--mp-warn)', borderColor: 'var(--mp-line-2)' },
+                  title: p.sync.cloud ? `v${p.sync.local} → v${p.sync.cloud}` : '',
+                },
+                p.sync.state === 'local-ahead'
+                  ? lang === 'en'
+                    ? 'local ahead'
+                    : '本机超前'
+                  : lang === 'en'
+                    ? 'cloud ahead'
+                    : '云端超前',
+              )
+            : null,
           h('span', { className: 'mp-tag' }, kindLabel(p)),
           h(
             'span',
@@ -1215,6 +1243,103 @@ window.__ModuleLoader__.load({
     }
 
     // — 云端拉取视图 —
+
+    // 版本不一致提示条：本机版本和云端（npm / GitHub release / 商城）对不上时置顶显示，
+    // 每条给两个动作里该有的那一个——本机超前的可以上传，云端超前的可以拉取。
+    function SyncBanner(props) {
+      const rows = props.rows || []
+      const [busy, setBusy] = React.useState('')
+      const [note, setNote] = React.useState(null)
+      const en = lang === 'en'
+      if (!rows.length) return null
+
+      async function post(url, body) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          cache: 'no-store',
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || data.ok === false) throw new Error(data.error || data.message || `HTTP ${res.status}`)
+        return data
+      }
+
+      function pull(row) {
+        setBusy(`pull:${row.key}`)
+        setNote(null)
+        post(`${BASE}/install.json`, { key: row.key, pkg: row.depName || row.key, version: row.cloud })
+          .then((data) => {
+            setNote({
+              tone: 'ok',
+              text: `${row.key} ${en ? 'installed' : '已装'} ${data.version || row.cloud}${data.message ? ` · ${data.message}` : ''}`,
+            })
+            return refresh(true)
+          })
+          .catch((err) => setNote({ tone: 'err', text: `${row.key} ${en ? 'pull failed' : '拉取失败'}：${err.message}` }))
+          .finally(() => setBusy(''))
+      }
+
+      function push(row) {
+        setBusy(`push:${row.key}`)
+        setNote(null)
+        post(`${BASE}/publish.json`, { key: row.key })
+          .then((data) => {
+            const failing = (data.channels || []).filter((x) => !x.ok).map((x) => x.name)
+            setNote({
+              tone: failing.length ? 'err' : 'ok',
+              text: failing.length
+                ? `${row.key} ${en ? 'failed on' : '部分通道失败'}：${failing.join(' / ')}`
+                : `${row.key} ${en ? 'published' : '已发布'} v${row.local}`,
+            })
+            return refresh(true)
+          })
+          .catch((err) => setNote({ tone: 'err', text: `${row.key} ${en ? 'upload failed' : '上传失败'}：${err.message}` }))
+          .finally(() => setBusy(''))
+      }
+
+      return h(
+        'div',
+        { className: 'mp-cov mp-sync' },
+        h(
+          'div',
+          { className: 'mp-cov-row' },
+          h('span', { className: 'mp-cov-t' }, en ? 'Version mismatch ' : '版本不一致 ', h('b', null, rows.length)),
+          h('span', { className: 'mp-cov-note' }, en ? 'local vs cloud' : '本机 vs 云端'),
+        ),
+        h(
+          'ul',
+          { className: 'mp-sync-list' },
+          rows.map((row) =>
+            h(
+              'li',
+              { key: row.key, className: 'mp-sync-item' },
+              h('span', { className: 'mp-sync-name', title: row.key }, row.key),
+              h('span', { className: 'mp-sync-ver' }, `v${row.local || '?'}`),
+              h('span', { className: 'mp-sync-arrow' }, row.state === 'local-ahead' ? '→' : '←'),
+              h('span', { className: 'mp-sync-ver is-cloud' }, `v${row.cloud || '?'}`),
+              h('span', { className: 'mp-sync-src' }, row.source || ''),
+              h(
+                'span',
+                { className: 'mp-sync-act' },
+                row.state === 'cloud-ahead'
+                  ? h(
+                      'button',
+                      { type: 'button', className: 'mp-ghost', disabled: Boolean(busy), onClick: () => pull(row) },
+                      busy === `pull:${row.key}` ? '…' : en ? 'Pull cloud' : '拉取云端',
+                    )
+                  : h(
+                      'button',
+                      { type: 'button', className: 'mp-ghost', disabled: Boolean(busy), onClick: () => push(row) },
+                      busy === `push:${row.key}` ? '…' : en ? 'Upload local' : '上传本机',
+                    ),
+              ),
+            ),
+          ),
+        ),
+        note ? h('div', { className: note.tone === 'ok' ? 'mp-note is-ok' : 'mp-note is-err' }, note.text) : null,
+      )
+    }
 
     function ViewTabs() {
       const cc = cloudText()
@@ -1701,6 +1826,11 @@ window.__ModuleLoader__.load({
       }
 
       const pct = stats.total ? Math.round((stats.allThree / stats.total) * 100) : 0
+      const vs = (data && data.versionSync) || { localAhead: [], cloudAhead: [] }
+      const syncRows = [
+        ...(vs.cloudAhead || []).map((r) => ({ ...r, state: 'cloud-ahead' })),
+        ...(vs.localAhead || []).map((r) => ({ ...r, state: 'local-ahead' })),
+      ]
       const sample = (plugins.find((p) => p.github && p.github.status !== 'pushed') || plugins[0] || {}).key || 'my-plugin'
 
       return h(
@@ -1786,6 +1916,7 @@ window.__ModuleLoader__.load({
                         h('div', { className: 'mp-stat-l' }, c.allThree),
                       ),
                     ),
+                    h(SyncBanner, { rows: syncRows }),
                     h(
                       'div',
                       { className: 'mp-cov' },

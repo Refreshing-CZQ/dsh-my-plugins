@@ -23,15 +23,36 @@
 
 **回收站判定**：本机没装 + GitHub、商城、npm 三条通道全空 → 按废弃处理。只按「没装」判废不够稳：换一台机器打开面板时所有插件都没装，那不算废弃。
 
-## 三、配置
+**两路发现**：清单里的插件有两个来源，缺一不可——
+
+- **源码目录**：默认根目录下递归扫 `package.json`，带 `dsh.bundle` 或 `dsh.client` 就算插件。
+- **已装包**：当前 profile 的 `dependencies` 里每个包（`link:` / `file:` 指向源码，其余读 `node_modules`），只有**作者是自己**的才收——判定看 `author` / `maintainers` / `repository` 的 owner / 包名作用域，任一处命中 `authorAliases` 就算。
+
+第二条是关键：换一台电脑只装了包、没有源码目录时，清单不会再显示「没有扫到自建插件」。
+
+## 三、版本一致性
+
+本机版本和云端版本对不上时，清单顶部会出现「版本不一致」提示条，逐条列出本机版本、云端版本和云端来源（npm / GitHub release / 商城），并给一个动作：
+
+| 状态 | 判据 | 面板给的动作 |
+| :--- | :--- | :--- |
+| 本机超前 | 本机版本 > 云端最高版本 | `上传本机`：走发布流程，把这份推上 npm / GitHub / 商城 |
+| 云端超前 | 云端最高版本 > 本机版本 | `拉取云端`：按 `包名@版本` 直接装到本机 profile |
+| 一致 | 两边版本相同 | 只显示，不给动作 |
+| 未知 | 本机没有版本号，或云端三条通道都查不到 | 不提示 |
+
+**云端版本怎么取**：npm 取 dist-tags 的 latest；GitHub 取最新 release 的 tag；商城取条目里的 `version`。三处都有时取最高的那个当云端版本。
+
+## 四、配置
 
 插件在 `cordis.patch.yml` 里注册，配置项都在这里改：
 
 ```yaml
 config:
-  authorAliases:        # 用来认领 GitHub owner / 商城 owner / npm maintainer
+  authorAliases:        # 认领 GitHub owner / 商城 owner / npm maintainer / 已装包作者
     - Refreshing-CZQ
     - 木羽之风
+    - 沐雨栉风
     - zching_chen_
   githubAccounts:       # 只在这个列表里的账号才用于仓库探测
     - Refreshing-CZQ
@@ -51,7 +72,7 @@ config:
 
 默认扫描根目录：`~/Documents/DSH Plugins` 与 `~/Documents/AI提效项目`，递归 3 层，跳过 `node_modules`、`dist`、`_` 开头与 `.` 开头的目录。
 
-## 四、目录结构
+## 五、目录结构
 
 ```
 dsh-my-plugins/
@@ -68,7 +89,7 @@ dsh-my-plugins/
 
 路由：`GET /my-plugins/scan.json`（`?force=1` 强制刷新缓存）、`POST|GET /my-plugins/refresh.json`；云端拉取另有 `/my-plugins/cloud/scan.json`、`/cloud/install.json`、`/cloud/job.json`。
 
-## 五、批量发布（勾选后发）
+## 六、批量发布（勾选后发）
 
 发布区是一张可勾选的插件清单，只有勾上的插件会被发出去——不是所有自建插件都该公开。
 
@@ -91,7 +112,7 @@ dsh-my-plugins/
 
 前提：`gh auth login` 已登录；npm 发布还要 `npm login`（没登录时 GitHub 与商城照常，只有 npm 会失败）；仓库得先在 GitHub 上存在，商城条目才有可指向的地址。PR 合并时间取决于注册表维护者，合并后下一次抓取才会出现在面板的「已上架」。
 
-## 六、脱敏审核
+## 七、脱敏审核
 
 发布是不可逆的对外动作，所以任何通道开动之前先扫一遍插件源码。命中 block 级规则时接口直接返回 403，**一个通道都不会发**。
 
@@ -115,7 +136,7 @@ dsh-my-plugins/
 
 `auditExtraPatterns` 支持字符串或 `{label, pattern, level}`；`auditAllowPatterns` 是正则数组，命中的整行会被豁免。白名单要慎用，它只该放过确实公开过的字样。
 
-## 七、改完代码怎么生效
+## 八、改完代码怎么生效
 
 | 改了什么 | 生效方式 |
 | :--- | :--- |
@@ -127,7 +148,7 @@ dsh-my-plugins/
 
 热载失败（新代码有语法错）时保留上一次成功的版本，面板不会白屏。
 
-## 八、本地干跑
+## 九、本地干跑
 
 ```powershell
 node .verify\test-scan.mjs          # 只扫本地，不联网
@@ -135,7 +156,7 @@ node .verify\test-scan.mjs --live   # 真抓 GitHub / 商城 / npm 再算一遍
 node .verify\merge-smoke.mjs        # 用 React 桩渲染两个视图，抓渲染期异常
 ```
 
-## 九、云端拉取视图
+## 十、云端拉取视图
 
 **云端清单**从三个账号各取一份，按包名归一后合并，同一个插件只出现一条：
 
