@@ -1,8 +1,25 @@
 {
   "name": "@zching_chen_/dsh-my-plugins",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
-  "description": "侧栏「我的插件」面板：盘点本机自建插件，逐条核对 GitHub 仓库、DSH 插件市场与 npm 三条通道的上架状态，并给出下一步动作。",
+  "description": "侧栏「我的插件」面板：盘点本机自建插件，核对 GitHub / DSH 插件市场 / npm 三条通道的上架状态；另一个视图把三个账号云端的插件跟本机对账，缺的一键拉取安装。",
+  "author": "zching_chen_",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Refreshing-CZQ/dsh-my-plugins.git"
+  },
+  "homepage": "https://github.com/Refreshing-CZQ/dsh-my-plugins",
+  "bugs": {
+    "url": "https://github.com/Refreshing-CZQ/dsh-my-plugins/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "plugins",
+    "inventory"
+  ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -12,6 +29,7 @@
   },
   "files": [
     "index.js",
+    "cloud.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",

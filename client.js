@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const PANEL = 'my-plugins'
     const BASE = '/my-plugins'
-    const BUILD = '1.1.0'
+    const BUILD = '1.2.0'
     const STYLE_ID = 'my-plugins-style'
     const NUMERALS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮']
 
@@ -56,6 +56,19 @@ window.__ModuleLoader__.load({
 .mp-arch-note{margin-bottom:16px;padding:13px 16px;border-radius:10px;border-left:3px solid var(--mp-line-2);background:var(--mp-surface-2);font-size:12px;line-height:1.72;color:var(--mp-ink-2)}
 .mp-arch-note b{color:var(--mp-ink);font-weight:650}
 .mp-why{margin-top:10px;font-size:11px;line-height:1.7;color:var(--mp-ink-2)}
+.mp-picks{max-height:232px;overflow-y:auto;margin-top:12px;border:1px solid var(--mp-line);border-radius:10px;background:var(--mp-surface)}
+.mp-pick{display:flex;align-items:center;gap:9px;padding:7px 12px;font-size:12px;color:var(--mp-ink);cursor:pointer;border-bottom:1px solid var(--mp-line)}
+.mp-pick:last-child{border-bottom:none}
+.mp-pick:hover{background:var(--mp-surface-2)}
+.mp-pick input{accent-color:var(--mp-gold);width:13px;height:13px;flex:none}
+.mp-pick-name{font-family:var(--mp-mono);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-pick-v{font-family:var(--mp-mono);font-size:11px;color:var(--mp-ink-2);flex:none}
+.mp-pick-ch{display:flex;gap:4px;flex:none}
+.mp-pick-ch i{font-style:normal;font-size:9.5px;font-family:var(--mp-mono);width:15px;height:15px;line-height:15px;text-align:center;border-radius:4px;border:1px solid var(--mp-line);color:var(--mp-line-2)}
+.mp-pick-ch i.on{background:var(--mp-ok-bg);border-color:var(--mp-ok);color:var(--mp-ok);font-weight:700}
+.mp-pick-a{font-size:10.5px;flex:none;color:var(--mp-ink-2)}
+.mp-pick-a.bad{color:var(--mp-err)}
+.mp-pick-a.good{color:var(--mp-ok)}
 .mp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mp-num{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--mp-mono);font-size:13px;font-weight:600;color:var(--mp-gold-deep);background:var(--mp-gold-soft);border:1px solid var(--mp-line);flex:0 0 auto}
 .mp-name{font-family:var(--mp-mono);font-size:15.5px;font-weight:650;letter-spacing:-.2px;color:var(--mp-ink)}
@@ -101,6 +114,37 @@ window.__ModuleLoader__.load({
 .mp-empty{padding:64px 0;text-align:center}
 .mp-empty-t{font-size:14.5px;font-weight:650;margin-bottom:7px;color:var(--mp-ink)}
 .mp-empty-s{font-size:12.5px;line-height:1.9;color:var(--mp-ink-2);max-width:460px;margin:0 auto}
+.mp-views{display:flex;gap:6px;margin-left:2px}
+.mp-view{font-size:11.5px;padding:5px 11px;border-radius:9px;border:1px solid var(--mp-line);background:var(--mp-surface);color:var(--mp-ink-2);cursor:pointer;transition:background .15s,color .15s,border-color .15s;white-space:nowrap}
+.mp-view:hover{border-color:var(--mp-line-2);color:var(--mp-ink)}
+.mp-view.is-on{background:var(--mp-gold-soft);border-color:var(--mp-gold);color:var(--mp-gold-deep);font-weight:650}
+.mp-primary{font-size:12.5px;padding:7px 15px;border-radius:10px;border:1px solid var(--mp-gold);background:var(--mp-gold);color:#fff;cursor:pointer;font-weight:650;white-space:nowrap;transition:filter .15s,opacity .15s}
+.mp-primary:hover{filter:brightness(1.06)}
+.mp-primary:disabled{opacity:.45;cursor:default;filter:none}
+.mp-sources{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mp-src{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:10px;background:var(--mp-surface);border:1px solid var(--mp-line);font-size:11.5px;color:var(--mp-ink-2);font-variant-numeric:tabular-nums}
+.mp-src em{width:6px;height:6px;border-radius:50%;background:var(--mp-ok);font-style:normal;flex:none}
+.mp-src b{font-weight:650;color:var(--mp-ink)}
+.mp-src.is-err{border-color:#e6c4bb;background:var(--mp-err-bg);color:var(--mp-err)}
+.mp-src.is-err em{background:var(--mp-err)}
+.mp-src.is-err b{color:var(--mp-err)}
+.mp-item.is-missing{border-left:3px solid var(--mp-gold)}
+.mp-cloud-local{margin-top:12px;font-size:11.5px;line-height:1.7;color:var(--mp-ink-2);font-variant-numeric:tabular-nums}
+.mp-cloud-local.is-ok{color:var(--mp-ok)}
+.mp-cloud-local.is-warn{color:var(--mp-warn)}
+.mp-act{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:15px}
+.mp-job{margin-bottom:18px;padding:16px 20px;border-radius:16px;background:var(--mp-surface);border:1px solid var(--mp-gold);box-shadow:0 2px 10px rgba(176,141,87,.12)}
+.mp-job-h{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:650;flex-wrap:wrap}
+.mp-job-h span{font-family:var(--mp-mono);font-size:11px;color:var(--mp-ink-2);font-weight:400}
+.mp-bar{height:7px;border-radius:5px;background:var(--mp-surface-2);border:1px solid var(--mp-line);overflow:hidden;margin:12px 0 10px}
+.mp-bar i{display:block;height:100%;background:linear-gradient(90deg,#b8914c,#96702f);transition:width .3s}
+.mp-jrow{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.65;padding:3px 0;color:var(--mp-ink-2)}
+.mp-jrow em{font-style:normal;flex:none;width:14px;text-align:center}
+.mp-jrow b{font-weight:650;color:var(--mp-ink);font-family:var(--mp-mono);word-break:break-all}
+.mp-jrow.is-ok b{color:var(--mp-ok)}
+.mp-jrow.is-fail b{color:var(--mp-err)}
+.mp-jrow.is-fail span{color:var(--mp-err)}
+.mp-jrow.is-run b{color:var(--mp-gold-deep)}
 `
 
     const COPY = {
@@ -125,10 +169,26 @@ window.__ModuleLoader__.load({
         filterGithub: '有 GitHub',
         filterMarket: '已上商城',
         filterNpm: '已上 npm',
-        pubTitle: '同步发布',
-        pubOtpHint: 'npm 6 位动态码（只发 GitHub 可留空）',
-        pubBoth: '双通道发布',
+        pubTitle: '发布',
+        pubOtpHint: 'npm 6 位动态码（没开 2FA 可留空）',
+        pubBoth: '一键三平台',
         pubGithub: '仅 GitHub',
+        pubPrecheck: '预检',
+        pubAudit: '脱敏审核',
+        pubAuditing: '审核中…',
+        pubAuditPass: '脱敏通过',
+        pubAuditFail: '审核未通过，已阻止发布',
+        pubAuditScanned: '已扫描文件',
+        pubChecking: '检查中…',
+        pubMarket: '商城 PR',
+        pubBlocked: '阻塞项',
+        pubWarn: '提醒',
+        pubReady: '就绪',
+        pubMarketCat: '商城分类',
+        pubPickAll: '全选',
+        pubPickNone: '清空',
+        pubPickTodo: '只选待补齐',
+        pubBatchDone: '批量完成',
         pubBusy: '发布中…',
         pubWinner: '先完成',
         filterArchive: '回收站',
@@ -200,9 +260,25 @@ window.__ModuleLoader__.load({
         filterMarket: 'In market',
         filterNpm: 'On npm',
         pubTitle: 'Publish',
-        pubOtpHint: 'npm 6-digit code (empty for GitHub only)',
-        pubBoth: 'Both channels',
+        pubOtpHint: 'npm 6-digit code (empty if no 2FA)',
+        pubBoth: 'Publish to all three',
         pubGithub: 'GitHub only',
+        pubPrecheck: 'Precheck',
+        pubAudit: 'Redaction audit',
+        pubAuditing: 'Auditing…',
+        pubAuditPass: 'Audit passed',
+        pubAuditFail: 'Audit failed — publish blocked',
+        pubAuditScanned: 'files scanned',
+        pubChecking: 'Checking…',
+        pubMarket: 'Market PR',
+        pubBlocked: 'Blocking',
+        pubWarn: 'Notes',
+        pubReady: 'Ready',
+        pubMarketCat: 'category',
+        pubPickAll: 'All',
+        pubPickNone: 'None',
+        pubPickTodo: 'Only incomplete',
+        pubBatchDone: 'Batch done',
         pubBusy: 'Publishing…',
         pubWinner: 'First done',
         filterArchive: 'Archive',
@@ -257,8 +333,122 @@ window.__ModuleLoader__.load({
     let lang = /^en\b/i.test(navigator.language) ? 'en' : 'zh'
     const tr = () => COPY[lang] || COPY.zh
 
+    // — 云端拉取视图的文案：单独放一块，避免跟「插件清单」那套键混在一起 —
+    const CLOUD_COPY = {
+      zh: {
+        viewLocal: '插件清单',
+        viewCloud: '云端拉取',
+        refresh: '一键检索',
+        scanning: '检索中…',
+        installMissing: '一键安装缺失',
+        installing: '安装中…',
+        refreshPage: '刷新页面生效',
+        cloud: '云端插件',
+        missing: '待拉取',
+        done: '已安装',
+        updates: '有更新',
+        downloads: '本周下载',
+        stars: 'GitHub 星',
+        pendingNote: '{n} 个新包的 npm 下载统计还没出（官方有 1–3 天延迟，出数后自动补上）',
+        tabMissing: '待拉取',
+        tabUpdates: '有更新',
+        tabDone: '已安装',
+        chMarket: '商城',
+        chNpm: 'npm',
+        chGithub: 'GitHub',
+        notInstalled: '本机未安装',
+        linked: '本地链接（开发目录）',
+        installedLocal: '已安装',
+        outdatedLocal: '云端有新版',
+        install: '安装',
+        update: '更新到新版',
+        loading: '正在抓取云端清单…',
+        emptyCloud: '云端还没有扫到插件',
+        emptyCloudHint:
+          '确认三个账号填对了：GitHub 登录名、npm 用户名、商城 owner。抓取在后台跑，抓完自动刷新。',
+        emptyMissing: '云端插件本机都装好了',
+        emptyMissingHint: '没有待拉取的插件；在别的机器上发布的新插件，下次检索会出现在这里。',
+        emptyUpdates: '没有可更新的插件',
+        emptyUpdatesHint: '本机版本都不低于云端版本。',
+        emptyDone: '本机还没装过自己的云端插件',
+        emptyFilter: '这个筛选下没有插件',
+        failed: '加载失败',
+        jobTitle: '安装任务',
+        jobHint: '装完新插件要刷新页面，侧栏图标和面板才会出现。',
+        jobDone: '成功',
+        failedWord: '失败',
+        skipped: '跳过',
+        queued: '等待',
+        running: '安装中',
+        close: '关闭',
+        sourceError: '抓取失败',
+        accounts: '账号',
+        refreshed: '更新于',
+        summary: '成功 {ok} · 失败 {fail} · 跳过 {skip}',
+        scanHint: '重新抓一遍三个云端清单',
+        dataNote:
+          '判定口径：商城按 owner、npm 按 maintainer 且声明 dsh 字段、GitHub 按仓库里的 package.json；已装按当前 profile 的 bundle 清单。',
+      },
+      en: {
+        viewLocal: 'Inventory',
+        viewCloud: 'Cloud pull',
+        refresh: 'Scan now',
+        scanning: 'Scanning…',
+        installMissing: 'Install missing',
+        installing: 'Installing…',
+        refreshPage: 'Reload page',
+        cloud: 'Cloud plugins',
+        missing: 'Missing',
+        done: 'Installed',
+        updates: 'Updates',
+        downloads: 'Weekly downloads',
+        stars: 'GitHub stars',
+        pendingNote: 'npm download stats for {n} new package(s) are not out yet (1–3 day lag; they fill in automatically)',
+        tabMissing: 'Missing',
+        tabUpdates: 'Updates',
+        tabDone: 'Installed',
+        chMarket: 'Market',
+        chNpm: 'npm',
+        chGithub: 'GitHub',
+        notInstalled: 'Not installed here',
+        linked: 'Local link (dev folder)',
+        installedLocal: 'Installed',
+        outdatedLocal: 'Newer in cloud',
+        install: 'Install',
+        update: 'Update',
+        loading: 'Fetching cloud lists…',
+        emptyCloud: 'No cloud plugins found yet',
+        emptyCloudHint:
+          'Check the three accounts: GitHub login, npm user, market owner. The scan runs in the background and refreshes itself.',
+        emptyMissing: 'Everything in the cloud is already installed',
+        emptyMissingHint: 'Nothing to pull. New plugins published elsewhere show up on the next scan.',
+        emptyUpdates: 'No updates available',
+        emptyUpdatesHint: 'Local versions are not older than the cloud ones.',
+        emptyDone: 'No own cloud plugin installed here yet',
+        emptyFilter: 'Nothing in this filter',
+        failed: 'Failed to load',
+        jobTitle: 'Install job',
+        jobHint: 'New sidebars and panels appear after a page reload.',
+        jobDone: 'ok',
+        failedWord: 'failed',
+        skipped: 'skipped',
+        queued: 'queued',
+        running: 'installing',
+        close: 'Dismiss',
+        sourceError: 'Fetch failed',
+        accounts: 'Accounts',
+        refreshed: 'Refreshed',
+        summary: '{ok} ok · {fail} failed · {skip} skipped',
+        scanHint: 'Fetch all three cloud lists again',
+        dataNote:
+          'Rules: market matches by owner, npm by maintainer with a dsh field, GitHub by package.json; installed means a bundle in this profile.',
+      },
+    }
+    const cloudText = () => CLOUD_COPY[lang] || CLOUD_COPY.zh
+
+
     // — 模块 store —
-    const state = { snap: null, loading: true, error: null, filter: 'all' }
+    const state = { snap: null, loading: true, error: null, filter: 'all', view: 'local' }
     const subs = new Set()
     let inflight = null
     let retryTimer = null
@@ -323,6 +513,126 @@ window.__ModuleLoader__.load({
       return state
     }
 
+    // — 云端拉取视图的 store（跟插件清单互不干扰） —
+    const cloud = { snap: null, loading: true, error: null, tab: 'missing', job: null }
+    if (typeof window !== 'undefined' && window.__MY_PLUGINS_TEST__) window.__cloudDebug = cloud
+    const cloudSubs = new Set()
+    let cloudInflight = null
+    let cloudScanTimer = null
+    let cloudJobTimer = null
+
+    function cloudEmit() {
+      for (const fn of Array.from(cloudSubs)) {
+        try {
+          fn()
+        } catch (err) {
+          console.error('[my-plugins] cloud subscriber failed', err)
+        }
+      }
+      // 插件清单里的下载量/星数也来自这份快照，到了要让清单跟着重画
+      emit()
+    }
+
+    function cloudScheduleRetry() {
+      if (cloudScanTimer) {
+        clearTimeout(cloudScanTimer)
+        cloudScanTimer = null
+      }
+      if (!cloud.snap || !cloud.snap.refreshing) return
+      cloudScanTimer = setTimeout(() => {
+        cloudScanTimer = null
+        cloudRefresh(false)
+      }, 2500)
+    }
+
+    function cloudRefresh(force) {
+      if (cloudInflight) return cloudInflight
+      cloudInflight = (async () => {
+        try {
+          const qs = force ? '?force=1' : ''
+          const res = await fetch(`${BASE}/cloud/scan.json${qs}`, { cache: 'no-store' })
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          const data = await res.json()
+          if (data && Array.isArray(data.items)) {
+            cloud.snap = data
+            cloud.error = null
+          } else {
+            cloud.error = 'bad payload'
+          }
+        } catch (err) {
+          cloud.error = String((err && err.message) || err)
+        } finally {
+          cloud.loading = false
+          cloudInflight = null
+          cloudEmit()
+          cloudScheduleRetry()
+        }
+      })()
+      return cloudInflight
+    }
+
+    function cloudPollJob(id) {
+      if (cloudJobTimer) {
+        clearTimeout(cloudJobTimer)
+        cloudJobTimer = null
+      }
+      fetch(`${BASE}/cloud/job.json?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data || !data.ok || !data.job) throw new Error((data && data.error) || '任务不存在')
+          cloud.job = data.job
+          cloudEmit()
+          if (data.job.done) {
+            setTimeout(() => cloudRefresh(false), 500)
+          } else {
+            cloudJobTimer = setTimeout(() => cloudPollJob(id), 900)
+          }
+        })
+        .catch((err) => {
+          cloud.error = String((err && err.message) || err)
+          cloudEmit()
+        })
+    }
+
+    function cloudInstall(keys) {
+      if (!keys || !keys.length) return
+      cloud.error = null
+      fetch(`${BASE}/cloud/install.json`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ keys }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data || !data.ok) throw new Error((data && data.error) || '启动安装失败')
+          cloud.job = { id: data.job.id, done: false, items: data.job.items, total: data.job.items.length }
+          cloudEmit()
+          cloudPollJob(data.job.id)
+        })
+        .catch((err) => {
+          cloud.error = String((err && err.message) || err)
+          cloudEmit()
+        })
+    }
+
+    function dismissCloudJob() {
+      if (cloudJobTimer) {
+        clearTimeout(cloudJobTimer)
+        cloudJobTimer = null
+      }
+      cloud.job = null
+      cloudEmit()
+    }
+
+    function useCloudStore() {
+      const [, force] = React.useReducer((n) => n + 1, 0)
+      React.useEffect(() => {
+        cloudSubs.add(force)
+        return () => cloudSubs.delete(force)
+      }, [])
+      return cloud
+    }
+
     function injectStyle() {
       const mono =
         'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
@@ -359,6 +669,48 @@ window.__ModuleLoader__.load({
       if (hour < 24) return en ? `${hour} h ago` : `${hour} 小时前`
       const day = Math.floor(hour / 24)
       return en ? `${day} d ago` : `${day} 天前`
+    }
+
+    function fmtNum(value) {
+      const n = Number(value)
+      if (!Number.isFinite(n) || n < 0) return '—'
+      if (n < 1000) return String(Math.round(n))
+      return `${(n / 1000).toFixed(1)}k`
+    }
+
+    // 插件清单里的条目按包名去云端快照里找同一份数据（下载量、星数）
+    function cloudEntryFor(name) {
+      const snap = cloud.snap
+      if (!snap || !Array.isArray(snap.items)) return null
+      const target = String(name || '').toLowerCase()
+      const targetBare = target.replace(/^@[^/]+\//, '')
+      return (
+        snap.items.find((item) => {
+          const value = String(item.pkgName || item.name || '').toLowerCase()
+          return value === target || value.replace(/^@[^/]+\//, '') === targetBare
+        }) || null
+      )
+    }
+
+    function cloudBadges(p) {
+      const entry = cloudEntryFor(p && (p.key || p.name))
+      if (!entry) return []
+      const out = []
+      const npm = entry.channels && entry.channels.npm
+      const github = entry.channels && entry.channels.github
+      const market = entry.channels && entry.channels.market
+      if (npm) {
+        if (npm.downloadsState === 'ok' && typeof npm.downloads === 'number') {
+          out.push(`${lang === 'en' ? 'npm weekly ↓' : 'npm 周下载'} ${fmtNum(npm.downloads)}`)
+        } else if (npm.downloadsState === 'pending') {
+          out.push(lang === 'en' ? 'npm weekly stats pending' : 'npm 周下载待统计')
+        }
+      }
+      if (github && typeof github.stars === 'number') out.push(`GitHub ★ ${fmtNum(github.stars)}`)
+      if (market && typeof market.stars === 'number') {
+        out.push(`${lang === 'en' ? 'market ★' : '商城 ★'} ${fmtNum(market.stars)}`)
+      }
+      return out
     }
 
     function kindLabel(p) {
@@ -474,6 +826,7 @@ window.__ModuleLoader__.load({
         links.push({ href: `https://www.npmjs.com/package/${encodeURIComponent(p.npm.pkg)}`, label: c.npmLink })
       }
       const sourceDir = p.rootDirs && p.rootDirs.length ? p.rootDirs[0] : ''
+      const badges = cloudBadges(p)
 
       const why = []
       if (archived) {
@@ -515,6 +868,9 @@ window.__ModuleLoader__.load({
           h(Channel, { label: c.chMarket, view: m }),
           h(Channel, { label: c.chNpm, view: n }),
         ),
+        badges.length
+          ? h('div', { className: 'mp-cloud-local' }, `${lang === 'en' ? 'Cloud stats' : '云端数据'}：${badges.join(' · ')}`)
+          : null,
         why.length
           ? h('div', { className: 'mp-why' }, `${c.whyTitle}：${why.join(' · ')}`)
           : null,
@@ -643,35 +999,90 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 双通道发布：npm 与 GitHub 同一时刻起跑，谁先完成谁就是此刻的生效通道。
-     * 发布是本机副作用（真的推 tag、真的发包），所以按钮前必须先有验证码。
+     * 批量发布：先勾选要发的插件，再选「一键三平台」或「仅 GitHub」。
+     * 每个插件仍单独过一遍脱敏审核，被拦下的只算它自己失败，不影响其它插件。
      */
-    function Publisher(props) {
+    function BatchPublisher(props) {
       const { plugins, c } = props
-      const first = plugins.find((p) => p.github && p.github.status === 'pushed') || plugins[0] || {}
-      const [key, setKey] = React.useState(first.key || '')
+      const [selected, setSelected] = React.useState({})
       const [otp, setOtp] = React.useState('')
+      const [cat, setCat] = React.useState('workflow')
       const [busy, setBusy] = React.useState('')
-      const [entry, setEntry] = React.useState(null)
+      const [audits, setAudits] = React.useState({})
+      const [batch, setBatch] = React.useState(null)
       const [err, setErr] = React.useState('')
 
-      React.useEffect(() => {
-        if (!key && plugins[0]) setKey(plugins[0].key)
-      }, [plugins, key])
+      const chosen = plugins.filter((p) => selected[p.key]).map((p) => p.key)
 
-      async function go(skipNpm) {
-        setBusy(skipNpm ? 'gh' : 'both')
+      function toggle(name) {
+        setSelected((prev) => ({ ...prev, [name]: !prev[name] }))
+      }
+      function pickAll() {
+        const next = {}
+        for (const p of plugins) next[p.key] = true
+        setSelected(next)
+      }
+      function pickNone() {
+        setSelected({})
+      }
+      // 只勾「还有通道没补齐」的，省得手动挑
+      function pickTodo() {
+        const next = {}
+        for (const p of plugins) {
+          const g = p.github && p.github.status === 'pushed'
+          const m = p.market && p.market.status === 'listed'
+          const n = p.npm && p.npm.published === true
+          if (!g || !m || !n) next[p.key] = true
+        }
+        setSelected(next)
+      }
+
+      async function auditSelected() {
+        if (!chosen.length) {
+          setErr('先勾选要审核的插件')
+          return
+        }
+        setBusy('audit')
         setErr('')
-        setEntry(null)
+        const next = { ...audits }
         try {
-          const res = await fetch(`${BASE}/publish.json`, {
+          for (const name of chosen) {
+            const res = await fetch(`${BASE}/audit.json?key=${encodeURIComponent(name)}`, { cache: 'no-store' })
+            const body = await res.json()
+            if (body && body.ok && body.report) next[name] = body.report
+          }
+          setAudits(next)
+        } catch (e) {
+          setErr(String((e && e.message) || e))
+        } finally {
+          setBusy('')
+        }
+      }
+
+      async function go(all) {
+        if (!chosen.length) {
+          setErr('先勾选要发布的插件')
+          return
+        }
+        setBusy(all ? 'all' : 'gh')
+        setErr('')
+        setBatch(null)
+        try {
+          const res = await fetch(`${BASE}/publish-batch.json`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ key, otp, skipNpm }),
+            body: JSON.stringify({
+              keys: chosen,
+              otp,
+              category: cat,
+              skipNpm: !all,
+              skipGithub: false,
+              skipMarket: !all,
+            }),
           })
           const body = await res.json()
           if (!body || !body.ok) throw new Error((body && body.error) || `HTTP ${res.status}`)
-          setEntry(body.entry)
+          setBatch(body.batch)
           refresh(true)
         } catch (e) {
           setErr(String((e && e.message) || e))
@@ -690,7 +1101,19 @@ window.__ModuleLoader__.load({
         fontSize: '12px',
         fontFamily: 'inherit',
       }
-      const secs = (ms) => (typeof ms === 'number' ? `${Math.max(1, Math.round(ms / 1000))}s` : '—')
+
+      function chans(p) {
+        const g = p.github && p.github.status === 'pushed'
+        const m = p.market && p.market.status === 'listed'
+        const n = p.npm && p.npm.published === true
+        return h(
+          'span',
+          { className: 'mp-pick-ch' },
+          h('i', { className: g ? 'on' : '', title: 'GitHub' }, 'G'),
+          h('i', { className: m ? 'on' : '', title: 'market' }, 'M'),
+          h('i', { className: n ? 'on' : '', title: 'npm' }, 'N'),
+        )
+      }
 
       return h(
         'div',
@@ -698,41 +1121,536 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'mp-filters', style: { alignItems: 'center' } },
-          h('span', { className: 'mp-chip', style: { cursor: 'default' } }, c.pubTitle),
-          h(
-            'select',
-            { value: key, onChange: (e) => setKey(e.target.value), style: { ...inputStyle, maxWidth: '220px' } },
-            plugins.map((p) => h('option', { key: p.key, value: p.key }, `${p.key} v${p.version || '?'}`)),
-          ),
+          h('span', { className: 'mp-chip', style: { cursor: 'default' } }, `${c.pubTitle} ${chosen.length}/${plugins.length}`),
+          h('button', { type: 'button', className: 'mp-chip', onClick: pickAll }, c.pubPickAll),
+          h('button', { type: 'button', className: 'mp-chip', onClick: pickNone }, c.pubPickNone),
+          h('button', { type: 'button', className: 'mp-chip', onClick: pickTodo }, c.pubPickTodo),
+          h('button', { type: 'button', className: 'mp-chip', disabled: Boolean(busy), onClick: auditSelected }, busy === 'audit' ? c.pubAuditing : c.pubAudit),
+        ),
+        h(
+          'div',
+          { className: 'mp-picks' },
+          plugins.length === 0
+            ? h('div', { className: 'mp-pick' }, '没有可发布的插件')
+            : plugins.map((p) =>
+                h(
+                  'label',
+                  { key: p.key, className: 'mp-pick' },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: Boolean(selected[p.key]),
+                    onChange: () => toggle(p.key),
+                  }),
+                  h('span', { className: 'mp-pick-name' }, p.key),
+                  h('span', { className: 'mp-pick-v' }, `v${p.version || '?'}`),
+                  chans(p),
+                  audits[p.key]
+                    ? h(
+                        'span',
+                        { className: 'mp-pick-a ' + (audits[p.key].blocked ? 'bad' : 'good') },
+                        audits[p.key].blocked ? `${c.pubBlocked} ${audits[p.key].blockTotal || 0}` : c.pubAuditPass,
+                      )
+                    : null,
+                ),
+              ),
+        ),
+        h(
+          'div',
+          { className: 'mp-filters', style: { alignItems: 'center', marginTop: '12px' } },
           h('input', {
             value: otp,
             onChange: (e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)),
             placeholder: c.pubOtpHint,
             inputMode: 'numeric',
-            style: { ...inputStyle, width: '210px' },
+            style: { ...inputStyle, width: '200px' },
+          }),
+          h('input', {
+            value: cat,
+            onChange: (e) => setCat(e.target.value.replace(/[^a-z0-9-]/gi, '').slice(0, 20)),
+            placeholder: c.pubMarketCat,
+            title: c.pubMarketCat,
+            style: { ...inputStyle, width: '110px' },
           }),
           h(
             'button',
-            { type: 'button', className: 'mp-ghost', disabled: Boolean(busy), onClick: () => go(false) },
-            busy === 'both' ? c.pubBusy : c.pubBoth,
+            { type: 'button', className: 'mp-ghost', disabled: Boolean(busy) || !chosen.length, onClick: () => go(true) },
+            busy === 'all' ? c.pubBusy : c.pubBoth,
           ),
           h(
             'button',
-            { type: 'button', className: 'mp-chip', disabled: Boolean(busy), onClick: () => go(true) },
+            { type: 'button', className: 'mp-chip', disabled: Boolean(busy) || !chosen.length, onClick: () => go(false) },
             busy === 'gh' ? c.pubBusy : c.pubGithub,
           ),
         ),
         err ? h('div', { className: 'mp-err' }, `${c.failed}：${err}`) : null,
-        entry
+        batch
           ? h(
               'div',
               { className: 'mp-arch-note' },
-              h('b', null, entry.package),
-              ` ｜ npm ${entry.npm && !entry.npm.skipped ? (entry.npm.ok ? '✓' : '✗') + ' ' + secs(entry.npm.ms) : '跳过'}`,
-              ` ｜ GitHub ${entry.github && !entry.github.skipped ? (entry.github.ok ? '✓' : '✗') + ' ' + secs(entry.github.ms) : '跳过'}`,
-              ` ｜ ${c.pubWinner}：${entry.winner || '—'}`,
+              h(
+                'div',
+                null,
+                h('b', null, `${c.pubBatchDone} ${batch.okCount}/${batch.total}`),
+                batch.blockedCount ? ` ｜ ${c.pubAuditFail} ${batch.blockedCount}` : '',
+              ),
+              (batch.results || []).map((r, i) =>
+                h(
+                  'div',
+                  {
+                    key: r.key + i,
+                    style: {
+                      marginTop: '3px',
+                      fontFamily: 'var(--mp-mono)',
+                      fontSize: '11.5px',
+                      color: r.allOk ? 'var(--mp-ok)' : r.blocked ? 'var(--mp-err)' : 'var(--mp-warn)',
+                    },
+                  },
+                  `${r.key} ${r.blocked ? `${c.pubBlocked} ${r.audit && r.audit.blockTotal ? r.audit.blockTotal : 0}` : r.allOk ? '✓' : '部分失败'}`,
+                  r.error ? ` · ${r.error}` : '',
+                ),
+              ),
             )
           : null,
+      )
+    }
+
+    // — 云端拉取视图 —
+
+    function ViewTabs() {
+      const cc = cloudText()
+      const view = state.view
+      const pick = (next) => {
+        state.view = next
+        emit()
+      }
+      return h(
+        'div',
+        { className: 'mp-views' },
+        h(
+          'button',
+          { type: 'button', className: 'mp-view' + (view === 'local' ? ' is-on' : ''), onClick: () => pick('local') },
+          cc.viewLocal,
+        ),
+        h(
+          'button',
+          { type: 'button', className: 'mp-view' + (view === 'cloud' ? ' is-on' : ''), onClick: () => pick('cloud') },
+          cc.viewCloud,
+        ),
+      )
+    }
+
+    function cloudStateLabel(item) {
+      const cc = cloudText()
+      if (item.state === 'missing') return { text: cc.notInstalled, tone: 'is-warn' }
+      if (item.state === 'outdated') return { text: `${cc.outdatedLocal} v${item.cloudVersion}`, tone: 'is-gold' }
+      if (item.local && item.local.kind === 'link') return { text: cc.linked, tone: 'is-ok' }
+      return { text: cc.installedLocal, tone: 'is-ok' }
+    }
+
+    function CloudSources() {
+      const cc = cloudText()
+      const sources = (cloud.snap && cloud.snap.sources) || {}
+      const rows = [
+        { key: 'market', label: cc.chMarket },
+        { key: 'npm', label: cc.chNpm },
+        { key: 'github', label: cc.chGithub },
+      ]
+      return h(
+        'div',
+        { className: 'mp-sources' },
+        rows.map((row) => {
+          const source = sources[row.key] || {}
+          const isError = source.status === 'error'
+          const count = Number(source.count || 0)
+          return h(
+            'div',
+            {
+              key: row.key,
+              className: 'mp-src' + (isError ? ' is-err' : ''),
+              title: isError ? source.error || cc.sourceError : '',
+            },
+            h('em', null),
+            row.label,
+            h('b', null, isError ? cc.sourceError : count),
+          )
+        }),
+      )
+    }
+
+    function CloudJob() {
+      const cc = cloudText()
+      const job = cloud.job
+      if (!job) return null
+      const total = job.total || (job.items && job.items.length) || 0
+      const finished = (job.items || []).filter(
+        (entry) => entry.status === 'done' || entry.status === 'failed' || entry.status === 'skip',
+      ).length
+      const percent = total ? Math.round((finished / total) * 100) : 0
+      const summary = (cc.summary || '')
+        .replace('{ok}', job.doneCount || 0)
+        .replace('{fail}', job.failedCount || 0)
+        .replace('{skip}', job.skippedCount || 0)
+      return h(
+        'div',
+        { className: 'mp-job' },
+        h(
+          'div',
+          { className: 'mp-job-h' },
+          `${cc.jobTitle} · ${finished}/${total}`,
+          h(
+            'span',
+            null,
+            job.done
+              ? `${summary}${job.finishedAt ? ` · ${fmtAgo(new Date(job.finishedAt).toISOString())}` : ''}`
+              : cc.installing,
+          ),
+          job.done
+            ? h('button', { type: 'button', className: 'mp-ghost', onClick: dismissCloudJob }, cc.close)
+            : null,
+        ),
+        h('div', { className: 'mp-bar' }, h('i', { style: { width: `${percent}%` } })),
+        (job.items || []).map((entry) => {
+          const status =
+            entry.status === 'done'
+              ? { icon: '✓', tone: 'is-ok', text: cc.jobDone }
+              : entry.status === 'failed'
+                ? { icon: '✕', tone: 'is-fail', text: cc.failedWord }
+                : entry.status === 'skip'
+                  ? { icon: '–', tone: '', text: cc.skipped }
+                  : entry.status === 'running'
+                    ? { icon: '◌', tone: 'is-run', text: cc.running }
+                    : { icon: '·', tone: '', text: cc.queued }
+          return h(
+            'div',
+            { key: entry.key, className: `mp-jrow ${status.tone}` },
+            h('em', null, status.icon),
+            h('b', null, entry.name),
+            h('span', null, `${status.text}${entry.message ? ` · ${entry.message}` : ''}`),
+          )
+        }),
+        job.done && (job.doneCount || 0) > 0
+          ? h(
+              'div',
+              { className: 'mp-act' },
+              h('button', { type: 'button', className: 'mp-primary', onClick: () => location.reload() }, cc.refreshPage),
+              h('span', { className: 'mp-cloud-local' }, cc.jobHint),
+            )
+          : null,
+      )
+    }
+
+    function CloudItem(props) {
+      const cc = cloudText()
+      const item = props.item
+      const label = cloudStateLabel(item)
+      const channels = item.channels || {}
+      const market = channels.market
+      const npm = channels.npm
+      const github = channels.github
+      const local = item.local
+      let localLine = cc.notInstalled
+      let localTone = 'is-warn'
+      if (local) {
+        localLine = `本机 v${local.version || '—'} · ${local.kind === 'link' ? cc.linked : cc.installedLocal}`
+        localTone = 'is-ok'
+        if (item.state === 'outdated') {
+          localLine += ` → 云端 v${item.cloudVersion}`
+          localTone = 'is-warn'
+        }
+      }
+      const actionable = item.state === 'missing' || item.state === 'outdated'
+      const busy = Boolean(cloud.job && !cloud.job.done) || Boolean(cloud.snap && cloud.snap.refreshing)
+      const marketValue = market
+        ? `${market.version ? `v${market.version}` : cc.chMarket}${typeof market.stars === 'number' ? ` · ★${fmtNum(market.stars)}` : ''}`
+        : ''
+      const npmValue = npm
+        ? `v${npm.version || '—'}${
+            npm.downloadsState === 'ok' && typeof npm.downloads === 'number'
+              ? ` · ↓${fmtNum(npm.downloads)}/周`
+              : npm.downloadsState === 'pending'
+                ? lang === 'en'
+                  ? ' · ↓pending'
+                  : ' · ↓待统计'
+                : ''
+          }`
+        : ''
+      const githubValue = github
+        ? `${github.version ? `v${github.version}` : github.repo}${typeof github.stars === 'number' ? ` · ★${fmtNum(github.stars)}` : ''}`
+        : ''
+      const channel = (channelLabel, value, title) =>
+        h(
+          'div',
+          { className: `mp-chan${value ? ' is-ok' : ''}` },
+          h('div', { className: 'mp-chan-h' }, h('em', null), channelLabel),
+          h('div', { className: 'mp-chan-m', title: title || value || '' }, value || '—'),
+        )
+      return h(
+        'div',
+        { className: `mp-item${item.state === 'missing' ? ' is-missing' : ''}` },
+        h(
+          'div',
+          { className: 'mp-row' },
+          h('span', { className: 'mp-name' }, item.name),
+          h('span', { className: 'mp-ver' }, `v${item.cloudVersion || '—'}`),
+          h('span', { className: `mp-state ${label.tone}` }, h('em', null), label.text),
+        ),
+        item.description ? h('p', { className: 'mp-desc' }, item.description) : null,
+        h(
+          'div',
+          { className: 'mp-chans' },
+          channel(cc.chMarket, marketValue, market && market.page),
+          channel(cc.chNpm, npmValue, npm && npm.url),
+          channel(cc.chGithub, githubValue, github && github.url),
+        ),
+        h('div', { className: `mp-cloud-local ${localTone}` }, localLine),
+        h(
+          'div',
+          { className: 'mp-act' },
+          actionable
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'mp-primary',
+                  disabled: busy,
+                  onClick: () => cloudInstall([item.key]),
+                },
+                item.state === 'outdated' ? cc.update : cc.install,
+              )
+            : h('span', { className: 'mp-state is-ok' }, h('em', null), cc.done),
+          h(
+            'div',
+            { className: 'mp-links' },
+            item.urls && item.urls.repo
+              ? h('a', { href: item.urls.repo, target: '_blank', rel: 'noreferrer' }, 'repo ↗')
+              : null,
+            npm && npm.url
+              ? h('a', { href: npm.url, target: '_blank', rel: 'noreferrer' }, 'npm ↗')
+              : null,
+            market && market.page
+              ? h('a', { href: market.page, target: '_blank', rel: 'noreferrer' }, 'market ↗')
+              : null,
+          ),
+        ),
+      )
+    }
+
+    function CloudView() {
+      const cc = cloudText()
+      const c = tr()
+      const snap = useCloudStore()
+
+      React.useEffect(() => {
+        injectStyle()
+        cloudRefresh(false)
+      }, [])
+
+      const data = snap.snap
+      const items = data && Array.isArray(data.items) ? data.items : []
+      const stats = (data && data.stats) || { cloud: 0, installed: 0, missing: 0, linked: 0, outdated: 0 }
+      const busy = Boolean(data && data.refreshing)
+      const jobRunning = Boolean(snap.job && !snap.job.done)
+      const tab = cloud.tab
+      const groups = {
+        missing: items.filter((item) => item.state === 'missing'),
+        updates: items.filter((item) => item.state === 'outdated'),
+        done: items.filter((item) => item.installed),
+      }
+      const tabs = [
+        { id: 'missing', label: cc.tabMissing, count: groups.missing.length },
+        { id: 'updates', label: cc.tabUpdates, count: groups.updates.length },
+        { id: 'done', label: cc.tabDone, count: groups.done.length },
+      ]
+      const shown = groups[tab] || groups.missing
+      const totalDownloads = items.reduce(
+        (sum, item) => sum + Number((item.channels && item.channels.npm && item.channels.npm.downloads) || 0),
+        0,
+      )
+      const totalStars = items.reduce(
+        (sum, item) => sum + Number((item.channels && item.channels.github && item.channels.github.stars) || 0),
+        0,
+      )
+      const pendingDownloads = items.filter(
+        (item) => item.channels && item.channels.npm && item.channels.npm.downloadsState === 'pending',
+      ).length
+
+      return h(
+        'div',
+        { className: 'mp-root' },
+        h(
+          'div',
+          { className: 'mp-head' },
+          h('span', { className: 'mp-title' }, c.title),
+          h('span', { className: 'mp-build' }, BUILD),
+          h(ViewTabs, null),
+          h(
+            'span',
+            { className: 'mp-upd' },
+            data && data.fetchedAt
+              ? `${cc.refreshed} ${fmtTime(new Date(data.fetchedAt).toISOString())}${busy ? ` · ${cc.scanning}` : ''}`
+              : busy
+                ? cc.scanning
+                : '',
+          ),
+          h(
+            'button',
+            { type: 'button', className: 'mp-ghost', disabled: busy, title: cc.scanHint, onClick: () => cloudRefresh(true) },
+            busy ? cc.scanning : cc.refresh,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'mp-primary',
+              disabled: busy || jobRunning || !groups.missing.length,
+              onClick: () => cloudInstall(groups.missing.map((item) => item.key)),
+            },
+            groups.missing.length ? `${cc.installMissing} ${groups.missing.length}` : cc.installMissing,
+          ),
+        ),
+        h(
+          'div',
+          { className: 'mp-scroll' },
+          h(
+            'div',
+            { className: 'mp-wrap' },
+            snap.error ? h('div', { className: 'mp-err' }, `${cc.failed}：${snap.error}`) : null,
+            h(CloudJob, null),
+            snap.loading && !data
+              ? h('div', { className: 'mp-empty' }, h('div', { className: 'mp-empty-t' }, cc.loading))
+              : !data
+                ? h(
+                    'div',
+                    { className: 'mp-empty' },
+                    h('div', { className: 'mp-empty-t' }, cc.emptyCloud),
+                    h('div', { className: 'mp-empty-s' }, cc.emptyCloudHint),
+                  )
+                : h(
+                    React.Fragment,
+                    null,
+                    h(
+                      'div',
+                      { className: 'mp-stats' },
+                      h(
+                        'div',
+                        { className: 'mp-stat' },
+                        h('div', { className: 'mp-stat-v' }, stats.cloud),
+                        h('div', { className: 'mp-stat-l' }, cc.cloud),
+                      ),
+                      h(
+                        'div',
+                        { className: 'mp-stat' },
+                        h('div', { className: 'mp-stat-v' }, stats.missing),
+                        h('div', { className: 'mp-stat-l' }, cc.missing),
+                      ),
+                      h(
+                        'div',
+                        { className: 'mp-stat is-gold' },
+                        h('div', { className: 'mp-stat-v' }, stats.installed, h('i', null, `/ ${stats.cloud}`)),
+                        h('div', { className: 'mp-stat-l' }, cc.done),
+                      ),
+                      h(
+                        'div',
+                        { className: 'mp-stat' },
+                        h('div', { className: 'mp-stat-v' }, stats.outdated),
+                        h('div', { className: 'mp-stat-l' }, cc.updates),
+                      ),
+                      h(
+                        'div',
+                        { className: 'mp-stat is-gold' },
+                        h('div', { className: 'mp-stat-v' }, fmtNum(totalDownloads)),
+                        h('div', { className: 'mp-stat-l' }, cc.downloads),
+                      ),
+                      h(
+                        'div',
+                        { className: 'mp-stat is-gold' },
+                        h('div', { className: 'mp-stat-v' }, fmtNum(totalStars)),
+                        h('div', { className: 'mp-stat-l' }, cc.stars),
+                      ),
+                    ),
+                    h(CloudSources, null),
+                    items.length === 0
+                      ? h(
+                          'div',
+                          { className: 'mp-empty' },
+                          h('div', { className: 'mp-empty-t' }, cc.emptyCloud),
+                          h('div', { className: 'mp-empty-s' }, cc.emptyCloudHint),
+                        )
+                      : h(
+                          React.Fragment,
+                          null,
+                          h(
+                            'div',
+                            { className: 'mp-filters' },
+                            tabs.map((entry) =>
+                              h(
+                                'button',
+                                {
+                                  key: entry.id,
+                                  type: 'button',
+                                  className: 'mp-chip' + (tab === entry.id ? ' is-on' : ''),
+                                  onClick: () => {
+                                    cloud.tab = entry.id
+                                    cloudEmit()
+                                  },
+                                },
+                                `${entry.label} ${entry.count}`,
+                              ),
+                            ),
+                          ),
+                          groups.updates.length && tab === 'updates'
+                            ? h(
+                                'div',
+                                { className: 'mp-act', style: { marginBottom: '14px' } },
+                                h(
+                                  'button',
+                                  {
+                                    type: 'button',
+                                    className: 'mp-primary',
+                                    disabled: busy || jobRunning,
+                                    onClick: () => cloudInstall(groups.updates.map((item) => item.key)),
+                                  },
+                                  `${cc.update} ${groups.updates.length}`,
+                                ),
+                              )
+                            : null,
+                          shown.length === 0
+                            ? h(
+                                'div',
+                                { className: 'mp-empty' },
+                                h(
+                                  'div',
+                                  { className: 'mp-empty-t' },
+                                  tab === 'missing'
+                                    ? cc.emptyMissing
+                                    : tab === 'updates'
+                                      ? cc.emptyUpdates
+                                      : cc.emptyDone,
+                                ),
+                                h(
+                                  'div',
+                                  { className: 'mp-empty-s' },
+                                  tab === 'missing'
+                                    ? cc.emptyMissingHint
+                                    : tab === 'updates'
+                                      ? cc.emptyUpdatesHint
+                                      : cc.emptyCloudHint,
+                                ),
+                              )
+                            : shown.map((item) => h(CloudItem, { key: item.key, item })),
+                        ),
+                    data.config
+                      ? h(
+                          'div',
+                          { className: 'mp-note' },
+                          `${cc.dataNote} ${cc.accounts}：GitHub ${(data.config.githubAccounts || []).join('、')} · npm ${(data.config.npmMaintainers || []).join('、')} · ${cc.chMarket} ${(data.config.marketOwners || []).join('、')}${
+                            pendingDownloads ? ` ${(cc.pendingNote || '').replace('{n}', pendingDownloads)}` : ''
+                          }`,
+                        )
+                      : null,
+                  ),
+          ),
+        ),
       )
     }
 
@@ -744,6 +1662,8 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         injectStyle()
       }, [])
+
+      if (state.view === 'cloud') return h(CloudView)
 
       const data = snap.snap
       const plugins = data && Array.isArray(data.plugins) ? data.plugins : []
@@ -791,6 +1711,7 @@ window.__ModuleLoader__.load({
           { className: 'mp-head' },
           h('span', { className: 'mp-title' }, c.title),
           h('span', { className: 'mp-build' }, BUILD),
+          h(ViewTabs, null),
           h(
             'span',
             { className: 'mp-upd' },
@@ -885,7 +1806,7 @@ window.__ModuleLoader__.load({
                         h('b', { style: { width: `${100 - pct}%` } }),
                       ),
                     ),
-                    h(Publisher, { plugins: active, c }),
+                    h(BatchPublisher, { plugins: active, c }),
                     h(
                       'div',
                       { className: 'mp-filters' },
@@ -957,6 +1878,7 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       injectStyle()
       refresh(false)
+      cloudRefresh(false)
 
       ctx.effect(() => ctx.timer.interval(() => refresh(false), 60_000))
       ctx.effect(() => {
@@ -975,6 +1897,8 @@ window.__ModuleLoader__.load({
       })
       ctx.effect(() => () => {
         if (retryTimer) clearTimeout(retryTimer)
+        if (cloudScanTimer) clearTimeout(cloudScanTimer)
+        if (cloudJobTimer) clearTimeout(cloudJobTimer)
       })
 
       ctx.slots.inject('sidebar.panellist', () =>

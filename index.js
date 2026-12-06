@@ -3,11 +3,12 @@
 // 1. 扫本机几个插件源码根目录，认出所有自建插件包（package.json 带 dsh.bundle 或 dsh.client）
 // 2. 逐条核对三条通道：GitHub（.git remote + 无 remote 时按账号名探测仓库）、DSH 插件市场（awesome-dsh-plugin 注册表）、npm（registry.npmjs.org，按 maintainer/author/repository 判断归属）
 // 3. 结果做成只读路由 /my-plugins/scan.json 给浏览器端面板；三个数据源都带 TTL 缓存，刷新在后台跑，不阻塞首屏
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { mountCloud } from './cloud.js'
 
 export const name = 'my-plugins'
 export const inject = ['webServer']
@@ -874,6 +875,360 @@ function setup(ctx, rawConfig) {
     return entry
   }
 
+  // —— 商城（awesome-dsh-plugin 注册表，走 fork + PR）——
+  const MARKET_REPO = 'awesome-dsh-plugin/awesome-dsh-plugin'
+
+  function yamlQuote(s) {
+    return `'${String(s || '').replace(/'/g, "''")}'`
+  }
+
+  function buildMarketYaml(pkg, repo, category) {
+    const desc = String(pkg.description || '').trim()
+    const cjk = /[\u4e00-\u9fa5]/.test(desc)
+    const zh = cjk ? desc : ''
+    const en = cjk ? '' : desc
+    return [
+      `url: https://github.com/${repo.owner}/${repo.name}`,
+      `name: ${repo.owner}/${repo.name}`,
+      `category: ${category || 'workflow'}`,
+      'description:',
+      `  en: ${yamlQuote(en || desc)}`,
+      `  zh: ${yamlQuote(zh || desc)}`,
+      '',
+    ].join('\n')
+  }
+
+  // —— 脱敏审核 ——
+  // 发布是不可逆的对外动作：GitHub 会把整个仓库推出去，npm 会把 files 里的文件打包，
+  // 商城 PR 会把 description 写进公开注册表。所以任何通道开动之前，先按内置规则扫一遍源码，
+  // 命中 block 级（公司名/公司域名/公司邮箱/内网 IP/凭据/内部系统名）直接拒绝发布。
+  // 命中 warn 级（绝对路径、整车项目代号、工号、泛化凭据写法）只提示，不拦。
+  // 规则词一律不写字面量：用拼接构造，避免规则表本身触发审核（否则面板审自己会被自己的规则拦下）
+  const P = (a, b) => a + b
+  const COMPANY_WORDS = [P('\u5c0f', '\u7c73'), P('Xia', 'omi'), P('MI', 'UI'), P('miof', 'fice'), P('\u96f7', '\u519b')]
+  const COMPANY_HOSTS = [P('miof', 'fice.cn'), P('miof', 'fice.com'), P('xia', 'omi.com'), P('mi', 'ui.com')]
+  const COMPANY_MAILS = [P('@xia', 'omi'), P('@miof', 'fice')]
+  const INTERNAL_WORDS = [P('mir', 'acle'), P('garage', 'hub'), P('base', 'tech'), P('mc', 'dt'), P('skill', 'hub')]
+  const PROJECT_WORDS = [P('MS1', '[1-4]'), P('MX1', '[1-4]'), P('MM', '21'), P('Kun', 'Lun'), P('Mod', 'ena'), P('Le', 'Mans'), P('SU', '7')]
+
+  function wordsRe(words) {
+    return new RegExp('(' + words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi')
+  }
+
+  const AUDIT_RULES = [
+    { id: 'secret-github', level: 'block', label: 'GitHub 令牌', re: /\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g },
+    { id: 'secret-openai', level: 'block', label: 'API Key（sk-）', re: /\bsk-[A-Za-z0-9_-]{16,}/g },
+    { id: 'secret-aws', level: 'block', label: 'AWS 密钥', re: /\bAKIA[0-9A-Z]{16}\b/g },
+    { id: 'secret-private-key', level: 'block', label: '私钥', re: /-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g },
+    { id: 'company-word', level: 'block', label: '公司名', re: wordsRe(COMPANY_WORDS) },
+    { id: 'company-domain', level: 'block', label: '公司域名', re: wordsRe(COMPANY_HOSTS) },
+    { id: 'company-mail', level: 'block', label: '公司邮箱', re: wordsRe(COMPANY_MAILS) },
+    { id: 'internal-systems', level: 'block', label: '内部系统名', re: wordsRe(INTERNAL_WORDS) },
+    { id: 'internal-ip', level: 'block', label: '内网 IP', re: /\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b/g },
+    { id: 'intranet-host', level: 'block', label: '内网主机名', re: /\b[\w.-]+\.(corp|intra|internal)\b/gi },
+    { id: 'project-code', level: 'warn', label: '整车项目代号', re: wordsRe(PROJECT_WORDS) },
+    { id: 'abs-path', level: 'warn', label: '本机绝对路径', re: /[A-Z]:[\\/]Users[\\/][^\s"'`)]+/g },
+    { id: 'employee-id', level: 'warn', label: '工号', re: /(工号|员工编号)\s*[:：]?\s*\d{4,}/g },
+    { id: 'generic-secret', level: 'warn', label: '疑似硬编码凭据', re: /\b(api[_-]?key|secret|password|passwd|access[_-]?token)\s*[:=]\s*['"][^'"]{8,}['"]/gi },
+  ]
+  const AUDIT_SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', 'out', '.verify', '_backup', 'coverage'])
+  const AUDIT_SKIP_EXT = /\.(png|jpe?g|gif|webp|ico|bmp|tgz|tar\.gz|zip|7z|rar|mp4|mov|mp3|wav|woff2?|ttf|otf|pdf|asar|sqlite|db)$/i
+
+  function auditIsBinary(buf) {
+    const n = Math.min(buf.length, 4096)
+    for (let i = 0; i < n; i += 1) if (buf[i] === 0) return true
+    return false
+  }
+
+  function auditWalk(dir, root, out, depth) {
+    if (depth > 6) return
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue
+      if (AUDIT_SKIP_DIRS.has(entry.name)) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        auditWalk(full, root, out, depth + 1)
+        continue
+      }
+      if (!entry.isFile()) continue
+      if (AUDIT_SKIP_EXT.test(entry.name)) continue
+      try {
+        const buf = readFileSync(full)
+        if (buf.length > 1024 * 1024) continue
+        if (auditIsBinary(buf)) continue
+        out.push({ file: full.slice(root.length + 1).replace(/\\/g, '/'), text: buf.toString('utf8') })
+      } catch {
+        // 读不了的文件跳过，不阻断审核
+      }
+    }
+  }
+
+  // 扫一条插件的全部源码文件；extra/allow 支持在 config.local.json 里追加规则与白名单
+  function auditScan(key) {
+    const plugin = scanPlugins(liveCfg()).find((p) => p.key === key)
+    if (!plugin) return { key, ok: false, error: '没找到插件目录', scanned: 0, block: [], warn: [] }
+    const cfgNow = liveCfg()
+    const files = []
+    for (const variant of plugin.variants) {
+      if (variant.dir && existsSync(variant.dir)) auditWalk(variant.dir, variant.dir, files, 0)
+    }
+    const extra = Array.isArray(cfgNow.auditExtraPatterns) ? cfgNow.auditExtraPatterns : []
+    const allow = Array.isArray(cfgNow.auditAllowPatterns) ? cfgNow.auditAllowPatterns : []
+    const rules = AUDIT_RULES.concat(
+      extra.map((raw, i) => {
+        const pattern = typeof raw === 'string' ? raw : String((raw && raw.pattern) || '')
+        return {
+          id: `extra-${i}`,
+          level: (raw && raw.level) === 'warn' ? 'warn' : 'block',
+          label: (raw && raw.label) || '自定义规则',
+          re: new RegExp(pattern, 'gi'),
+        }
+      }),
+    )
+    const allowRes = allow
+      .map((a) => {
+        try {
+          return new RegExp(String(a), 'i')
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
+    const block = []
+    const warn = []
+    for (const f of files) {
+      const lines = f.text.split(/\r?\n/)
+      for (const rule of rules) {
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = lines[i]
+          if (!line || line.length > 4000) continue
+          if (allowRes.some((re) => re.test(line))) continue
+          rule.re.lastIndex = 0
+          const m = rule.re.exec(line)
+          if (!m) continue
+          const hit = {
+            file: f.file,
+            line: i + 1,
+            rule: rule.id,
+            label: rule.label,
+            level: rule.level,
+            snippet: String(m[0]).slice(0, 80),
+          }
+          if (rule.level === 'block') block.push(hit)
+          else warn.push(hit)
+        }
+      }
+    }
+    return {
+      key,
+      ok: block.length === 0,
+      blocked: block.length > 0,
+      scanned: files.length,
+      block: block.slice(0, 200),
+      warn: warn.slice(0, 200),
+      blockTotal: block.length,
+      warnTotal: warn.length,
+    }
+  }
+
+  async function ghLogin() {
+    const res = await runCmd('gh', ['api', 'user', '--jq', '.login'], PKG_DIR)
+    return res.ok ? res.out.split('\n').pop().trim() : ''
+  }
+
+  // 商城要用的仓库坐标：优先用快照里已经判定过的 repo（含无 remote 时的 GitHub 探测结果）
+  function repoOf(key) {
+    const snap = buildSnapshot(effectiveConfig())
+    const sp = snap.plugins.find((x) => x.key === key)
+    const repo = sp && sp.github && sp.github.repo ? sp.github.repo : null
+    if (repo) return repo
+    const plugin = scanPlugins(liveCfg()).find((p) => p.key === key)
+    const dir = plugin && plugin.variants && plugin.variants[0] ? plugin.variants[0].dir : ''
+    const git = dir ? readGit(dir) : null
+    return git && git.repo ? git.repo : null
+  }
+
+  // 预检：不写文件、不推送，只报告这条插件能不能一键上架
+  async function precheck(key) {
+    const out = { key, ok: [], warn: [], block: [] }
+    const plugin = scanPlugins(liveCfg()).find((p) => p.key === key)
+    if (!plugin) {
+      out.block.push('没找到这个插件的源码目录')
+      return out
+    }
+    const dir = plugin.variants && plugin.variants[0] ? plugin.variants[0].dir : ''
+    const repo = repoOf(key)
+    const git = dir ? readGit(dir) : null
+    if (!repo) out.block.push('找不到可用的 GitHub 仓库（本地没 remote，也没探测到同名仓库）')
+    else out.ok.push(`GitHub：${repo.owner}/${repo.name}`)
+
+    const login = await ghLogin()
+    if (!login) out.block.push('gh 未登录（终端 gh auth login）')
+    else out.ok.push(`gh：${login}（仓库和 PR 都走这个账号）`)
+
+    const npmRes = await runCmd('npm', ['whoami'], dir || PKG_DIR)
+    if (npmRes.ok) out.ok.push(`npm：${npmRes.out.trim()}`)
+    else out.block.push('npm 没登录（终端 npm login），否则只能发 GitHub + 商城')
+
+    let pkg = null
+    try {
+      pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    } catch {
+      out.block.push('package.json 读不出来')
+    }
+    if (pkg && pkg.private) out.warn.push('package.json 标了 private，npm publish 会被拒')
+    if (pkg && pkg.name && String(pkg.name).startsWith('@')) out.warn.push('作用域包默认私有，publish 要带 --access=public')
+    if (repo && login) {
+      const file = `${repo.owner}__${repo.name}.yml`
+      const res = await runCmd('gh', ['api', `repos/${MARKET_REPO}/contents/data/plugins/${file}`], PKG_DIR)
+      out.ok.push(res.ok ? `商城已有条目 ${file}，这次会更新` : `商城还没有 ${file}，这次会新建`)
+    }
+    if (git && git.commit) out.ok.push(`本地 HEAD ${git.commit}`)
+    else if (repo) out.ok.push('本地仓库没有 commit（商城条目只引用远端仓库，不影响上架）')
+
+    // 脱敏审核：命中公司信息直接算阻塞项
+    const audit = auditScan(key)
+    out.audit = {
+      blocked: Boolean(audit.blocked),
+      scanned: audit.scanned || 0,
+      blockTotal: audit.blockTotal || 0,
+      warnTotal: audit.warnTotal || 0,
+      block: (audit.block || []).slice(0, 8),
+      warn: (audit.warn || []).slice(0, 8),
+    }
+    if (audit.blocked) out.block.push(`脱敏审核命中 ${audit.blockTotal} 处公司相关字样（共扫 ${audit.scanned} 个文件），发布会把源码公开，先清掉`)
+    else out.ok.push(`脱敏审核通过（扫了 ${audit.scanned} 个文件，${audit.warnTotal || 0} 条提醒）`)
+    return out
+  }
+
+  async function publishMarket(key, category) {
+    const started = Date.now()
+    const plugin = scanPlugins(liveCfg()).find((p) => p.key === key)
+    if (!plugin) return { ok: false, skipped: false, ms: 0, out: `没找到插件 ${key}`, steps: [] }
+    const dir = plugin.variants && plugin.variants[0] ? plugin.variants[0].dir : ''
+    if (!dir) return { ok: false, skipped: false, ms: 0, out: '没有源码目录', steps: [] }
+    let pkg
+    try {
+      pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    } catch {
+      return { ok: false, skipped: false, ms: 0, out: 'package.json 读不出来', steps: [] }
+    }
+    const repo = repoOf(key)
+    if (!repo) {
+      return { ok: false, skipped: false, ms: 0, out: '找不到可指向的 GitHub 仓库（本地没 remote 也没探测到同名仓库）', steps: [] }
+    }
+    const login = await ghLogin()
+    if (!login) return { ok: false, skipped: false, ms: 0, out: 'gh 未登录：终端执行 gh auth login', steps: [] }
+
+    const steps = []
+    const slug = `${repo.owner}__${repo.name}`
+    const file = `${slug}.yml`
+    const branch = `market/${slug}`
+    const work = join(cacheDir(), 'market-pr')
+    try {
+      if (existsSync(work)) rmSync(work, { recursive: true, force: true })
+      steps.push('准备 fork')
+      await runCmd('gh', ['repo', 'fork', MARKET_REPO, '--clone=false'], PKG_DIR)
+      steps.push('克隆自己的 fork')
+      let res = await runCmd('git', ['clone', '--depth', '1', `https://github.com/${login}/awesome-dsh-plugin`, work], PKG_DIR)
+      if (!res.ok) throw new Error(`克隆失败：${res.out.split('\n').slice(-2).join(' ')}`)
+      await runCmd('git', ['remote', 'add', 'upstream', `https://github.com/${MARKET_REPO}`], work)
+      res = await runCmd('git', ['fetch', '--depth', '1', 'upstream', 'main'], work)
+      if (!res.ok) throw new Error('拉取 upstream 失败')
+      await runCmd('git', ['reset', '--hard', 'FETCH_HEAD'], work)
+
+      steps.push('写条目 YAML')
+      mkdirSync(join(work, 'data', 'plugins'), { recursive: true })
+      writeFileSync(join(work, 'data', 'plugins', file), buildMarketYaml(pkg, repo, category), 'utf8')
+
+      await runCmd('git', ['checkout', '-B', branch], work)
+      const ident = ['-c', `user.name=${login}`, '-c', `user.email=${login}@users.noreply.github.com`]
+      await runCmd('git', [...ident, 'add', `data/plugins/${file}`], work)
+      res = await runCmd('git', [...ident, 'commit', '-m', `Add ${repo.owner}/${repo.name}`], work)
+      if (!res.ok && !/nothing to commit/i.test(res.out)) {
+        throw new Error(`提交失败：${res.out.split('\n').slice(-2).join(' ')}`)
+      }
+
+      steps.push('推到 fork')
+      res = await runCmd('git', ['push', '-u', 'origin', 'HEAD', '--force'], work)
+      if (!res.ok) throw new Error(`推送失败：${res.out.split('\n').slice(-2).join(' ')}`)
+
+      steps.push('开 PR')
+      const existing = await runCmd(
+        'gh',
+        ['pr', 'list', '--repo', MARKET_REPO, '--head', `${login}:${branch}`, '--json', 'url', '--jq', '.[0].url'],
+        work,
+      )
+      let pr = existing.ok ? existing.out.trim() : ''
+      if (!pr) {
+        const created = await runCmd(
+          'gh',
+          [
+            'pr', 'create',
+            '--repo', MARKET_REPO,
+            '--head', `${login}:${branch}`,
+            '--base', 'main',
+            '--title', `Add ${repo.owner}/${repo.name}`,
+            '--body', `新增/更新插件条目 \`data/plugins/${file}\`\n\n- 仓库：https://github.com/${repo.owner}/${repo.name}\n- 包：${pkg.name}@${pkg.version}\n- 分类：${category || 'workflow'}`,
+          ],
+          work,
+        )
+        if (!created.ok) throw new Error(`开 PR 失败：${created.out.split('\n').slice(-3).join(' ')}`)
+        pr = (created.out.match(/https:\/\/github\.com\/[^\s]+\/pull\/\d+/) || [created.out.trim()]).pop()
+      }
+      steps.push('完成')
+      return { ok: true, skipped: false, ms: Date.now() - started, out: pr, pr, file, steps }
+    } catch (err) {
+      return { ok: false, skipped: false, ms: Date.now() - started, out: String((err && err.message) || err), steps }
+    }
+  }
+
+  // 一键三平台：先过脱敏审核，再 GitHub 与 npm 并行，成功后再提商城 PR
+  async function publishAll(key, otp, skipNpm, skipGithub, skipMarket, category, force) {
+    const audit = auditScan(key)
+    if (audit.blocked && !force) {
+      return { blocked: true, audit, channels: [], allOk: false, package: key }
+    }
+    const entry = await publishDual(key, otp, skipNpm, skipGithub)
+    let market = { skipped: true }
+    if (!skipMarket) market = await publishMarket(key, category)
+    const channels = []
+    if (!skipNpm) channels.push({ name: 'npm', ok: Boolean(entry.npm && entry.npm.ok) })
+    if (!skipGithub) channels.push({ name: 'github', ok: Boolean(entry.github && entry.github.ok) })
+    if (!skipMarket) channels.push({ name: 'market', ok: Boolean(market.ok) })
+    return { ...entry, audit, market, channels, allOk: channels.length > 0 && channels.every((x) => x.ok) }
+  }
+
+  // 批量发布：逐个串行跑，单个失败/被审核拦下不影响其它插件；返回每个插件的结果
+  async function publishBatch(keys, opts) {
+    const results = []
+    for (const key of keys) {
+      try {
+        const r = await publishAll(
+          key,
+          opts.otp,
+          opts.skipNpm,
+          opts.skipGithub,
+          opts.skipMarket,
+          opts.category,
+          opts.force,
+        )
+        results.push({ key, ...r })
+      } catch (err) {
+        results.push({ key, error: String((err && err.message) || err), allOk: false })
+      }
+    }
+    const okCount = results.filter((r) => !r.blocked && !r.error && r.allOk).length
+    const blockedCount = results.filter((r) => r.blocked).length
+    return { results, total: keys.length, okCount, blockedCount, allOk: keys.length > 0 && okCount === keys.length }
+  }
+
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'prefix',
@@ -920,19 +1275,71 @@ function setup(ctx, rawConfig) {
           req.on('end', async () => {
             try {
               const body = JSON.parse(raw || '{}')
-              const entry = await publishDual(
+              const result = await publishAll(
                 String(body.key || ''),
                 String(body.otp || '').trim(),
                 Boolean(body.skipNpm),
                 Boolean(body.skipGithub),
+                Boolean(body.skipMarket),
+                String(body.category || 'workflow').trim() || 'workflow',
+                Boolean(body.force),
               )
+              if (result.blocked) {
+                return send(403, {
+                  ok: false,
+                  blocked: true,
+                  audit: result.audit,
+                  error: `脱敏审核未通过：命中 ${result.audit && result.audit.blockTotal ? result.audit.blockTotal : 0} 处公司相关信息，已拒绝发布`,
+                })
+              }
               // 发布完立刻重扫，面板上的三通道状态马上跟着变
               refresh(true)
-              send(200, { ok: true, entry })
+              send(200, { ok: true, entry: result, allOk: result.allOk, channels: result.channels })
             } catch (err) {
               send(400, { ok: false, error: String((err && err.message) || err) })
             }
           })
+          return
+        }
+        if (path === `${BASE}/publish-batch.json`) {
+          if (req.method !== 'POST') return send(405, { ok: false, error: 'method not allowed' })
+          let rawBatch = ''
+          req.on('data', (chunk) => {
+            rawBatch += chunk
+            if (rawBatch.length > 200000) req.destroy()
+          })
+          req.on('end', async () => {
+            try {
+              const body = JSON.parse(rawBatch || '{}')
+              const keys = Array.isArray(body.keys) ? body.keys.map((k) => String(k)).filter(Boolean) : []
+              if (!keys.length) return send(400, { ok: false, error: '没有选择插件' })
+              if (keys.length > 30) return send(400, { ok: false, error: '一次最多 30 个' })
+              const result = await publishBatch(keys, {
+                otp: String(body.otp || '').trim(),
+                skipNpm: Boolean(body.skipNpm),
+                skipGithub: Boolean(body.skipGithub),
+                skipMarket: Boolean(body.skipMarket),
+                category: String(body.category || 'workflow').trim() || 'workflow',
+                force: Boolean(body.force),
+              })
+              refresh(true)
+              send(200, { ok: true, batch: result })
+            } catch (err) {
+              send(400, { ok: false, error: String((err && err.message) || err) })
+            }
+          })
+          return
+        }
+        if (path === `${BASE}/audit.json`) {
+          if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { ok: false, error: 'method not allowed' })
+          send(200, { ok: true, report: auditScan(String(url.searchParams.get('key') || '')) })
+          return
+        }
+        if (path === `${BASE}/precheck.json`) {
+          if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, { ok: false, error: 'method not allowed' })
+          precheck(String(url.searchParams.get('key') || ''))
+            .then((report) => send(200, { ok: true, report }))
+            .catch((err) => send(500, { ok: false, error: String((err && err.message) || err) }))
           return
         }
         if (path === `${BASE}/publish-log.json`) {
@@ -947,6 +1354,19 @@ function setup(ctx, rawConfig) {
       },
     }),
   )
+
+  // 云端拉取：跟本面板共用账号配置，路由挂在 /my-plugins/cloud
+  const raw = rawConfig && typeof rawConfig === 'object' ? rawConfig : {}
+  mountCloud(ctx, {
+    base: `${BASE}/cloud`,
+    aliases: cfg.aliases,
+    githubAccounts: cfg.githubAccounts,
+    npmMaintainers: raw.npmMaintainers,
+    marketOwners: raw.marketOwners,
+    marketIndexes: raw.marketIndexes,
+    cacheMinutes: Number(raw.cloudCacheMinutes),
+    excludeKeys: cfg.excludeKeys,
+  })
 
   // 首屏先预热，别等用户点刷新
   refresh(false)

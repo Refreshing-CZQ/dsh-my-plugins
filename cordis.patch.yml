@@ -2,11 +2,21 @@
     - id: my-plugins
       name: '@zching_chen_/dsh-my-plugins'
       config:
+        # 用来认领 GitHub owner / 商城 owner / npm maintainer
         authorAliases:
           - Refreshing-CZQ
           - 木羽之风
           - zching_chen_
         githubAccounts:
           - Refreshing-CZQ
+        # 云端拉取：三个账号分别按这些名字去搜自己的插件
+        npmMaintainers:
+          - zching_chen_
+        marketOwners:
+          - Refreshing-CZQ
+          - 木羽之风
+          - zching_chen_
+        # 云端清单缓存分钟数；点「一键检索」会强制重抓
+        cloudCacheMinutes: 10
         excludeKeys: []
         cacheHours: 6
